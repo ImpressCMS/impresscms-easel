@@ -55,6 +55,8 @@ function smartyPattern([left, right]) {
         [
             `(?<comment>${l}\\*[\\s\\S]*?\\*${r})`,
             `(?<literal>${l}\\s*literal\\s*${r}[\\s\\S]*?${l}\\s*/literal\\s*${r})`,
+            // PHP code keeps its line breaks: a // comment would otherwise swallow the code after it
+            `(?<php>${l}\\s*php\\s*${r}[\\s\\S]*?${l}\\s*/php\\s*${r})`,
             // Smarty's auto_literal: a left delimiter followed by whitespace is not a tag
             `(?<tag>${l}(?!\\s)[\\s\\S]*?${r})`,
         ].join('|'),

@@ -52,6 +52,7 @@ CSS/SCSS files can be entries too; their directive only produces a stylesheet li
 | `templates` | `['**/*.html', '**/*.tpl']` | Smarty templates to process, relative to `root`. |
 | `exclude` | `[]` | Globs to skip, e.g. static HTML mockups that are only used with the dev server. |
 | `static` | `img/**`, `images/**`, `icons/**`, `fonts/**`, `language/**`, `shot.*`, `screenshot.*`, `favicon.*`, `**/*.php`, `**/*.ini`, `**/*.txt` | Files copied verbatim. |
+| `stylesheets` | `{}` | Stylesheets with a fixed name, as `{ file: entry }`. Each one is written to the output folder with an `@import` of every CSS file of the entry, in load order. Use it for files the core looks for by name, e.g. `{ 'style.css': 'js/editor.js' }`: the editor (CKEditor `contentsCss`) and the site closed page load `style.css` from the theme folder. |
 | `assetsDir` | `'assets'` | Folder in the output for the bundles. |
 | `assetUrlPrefix` | `'<{$icms_imageurl}>'` | Prefix for bundle URLs in the templates. |
 | `delimiters` | `['<{', '}>']` | Smarty delimiters, use `['{', '}']` for themes with the Smarty defaults. |

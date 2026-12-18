@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { after, before, describe, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { axeExclude, axeKnown, baseUrl, browserChannel, ignoredConsoleErrors, pages, viewports } from './config.mjs'
+import { axeExclude, axeKnown, baseUrl, browserChannel, ignoredConsoleErrors, pages, testTheme, viewports } from './config.mjs'
 
 const require = createRequire(import.meta.url)
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
@@ -38,7 +38,8 @@ const open = async (viewport, url, { onConsole } = {}) => {
         page.on('pageerror', (error) => onConsole(`${error.message} ${error.stack ?? ''}`))
     }
 
-    const response = await page.goto(baseUrl + url, { waitUntil: 'load' })
+    const themeSelect = testTheme ? `${url.includes('?') ? '&' : '?'}theme_select=${testTheme}` : ''
+    const response = await page.goto(baseUrl + url + themeSelect, { waitUntil: 'load' })
 
     // A development site prints PHP notices straight into the body; they are not part of the theme
     await page.addStyleTag({ content: 'body > b, body > br { display: none !important; }' })

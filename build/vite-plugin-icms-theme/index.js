@@ -23,6 +23,7 @@ export const defaultOptions = {
         '**/*.ini',
         '**/*.txt',
     ],
+    stylesheets: {},
     assetsDir: 'assets',
     assetUrlPrefix: '<{$icms_imageurl}>',
     delimiters: ['<{', '}>'],
@@ -60,13 +61,36 @@ function sharedFirst(manifest, styles) {
     return [...styles].sort((a, b) => Number(usage(b) > 1) - Number(usage(a) > 1))
 }
 
-export function assetTags(manifest, entry, prefix) {
+/**
+ * The CSS files of an entry, in the order they have to be loaded.
+ */
+export function entryStyles(manifest, entry) {
     const chunk = manifest[entry]
     const styles = sharedFirst(manifest, [...new Set(collectCss(manifest, entry))])
 
     if (chunk.file.endsWith('.css')) {
         styles.push(chunk.file)
     }
+
+    return styles
+}
+
+/**
+ * A stylesheet with a fixed name that imports the hashed CSS bundles of an
+ * entry, for places that expect a known file, e.g. the editors of ImpressCMS
+ * load `style.css` from the theme folder.
+ */
+export function stylesheetImports(manifest, entry, file) {
+    const from = path.posix.dirname(normalize(file))
+
+    return entryStyles(manifest, entry)
+        .map((style) => `@import url("${path.posix.relative(from, style)}");`)
+        .join('\n') + '\n'
+}
+
+export function assetTags(manifest, entry, prefix) {
+    const chunk = manifest[entry]
+    const styles = entryStyles(manifest, entry)
 
     const tags = styles.map((file) => `<link rel="stylesheet" href="${prefix}${file}">`)
 
@@ -104,16 +128,28 @@ export default function icmsTheme(userOptions = {}) {
         return JSON.parse(await fs.readFile(file, 'utf8'))
     }
 
+    function entryKey(manifest, entry, source) {
+        const key = normalize(entry)
+
+        if (! manifest[key]?.isEntry) {
+            throw new Error(`${source}: "${entry}" is not one of the configured entries (${options.entries.join(', ')})`)
+        }
+
+        return key
+    }
+
     function injectAssets(html, template, manifest) {
         return html.replace(directivePattern, (directive, entry) => {
-            const key = normalize(entry)
-
-            if (! manifest[key]?.isEntry) {
-                throw new Error(`${template}: "${entry}" is not one of the configured entries (${options.entries.join(', ')})`)
-            }
-
-            return assetTags(manifest, key, options.assetUrlPrefix)
+            return assetTags(manifest, entryKey(manifest, entry, template), options.assetUrlPrefix)
         })
+    }
+
+    async function writeStylesheet(file, entry, manifest) {
+        const key = entryKey(manifest, entry, `stylesheets["${file}"]`)
+        const target = path.join(outDir, file)
+
+        await fs.mkdir(path.dirname(target), { recursive: true })
+        await fs.writeFile(target, stylesheetImports(manifest, key, file))
     }
 
     async function writeTemplate(template, manifest) {
@@ -193,9 +229,13 @@ export default function icmsTheme(userOptions = {}) {
             const manifest = await readManifest()
             const templates = await templateFiles()
             const statics = await staticFiles()
+            const stylesheets = Object.entries(options.stylesheets)
 
             try {
-                await Promise.all(templates.map((template) => writeTemplate(template, manifest)))
+                await Promise.all([
+                    ...templates.map((template) => writeTemplate(template, manifest)),
+                    ...stylesheets.map(([file, entry]) => writeStylesheet(file, entry, manifest)),
+                ])
             } catch (error) {
                 this.error(error.message)
             }
@@ -207,7 +247,7 @@ export default function icmsTheme(userOptions = {}) {
                 await fs.rm(path.join(outDir, '.vite'), { recursive: true, force: true })
             }
 
-            logger.info(`[icms-theme] ${templates.length} templates and ${statics.length} static files written to ${outDir}`)
+            logger.info(`[icms-theme] ${templates.length} templates, ${stylesheets.length} stylesheets and ${statics.length} static files written to ${outDir}`)
         },
     }
 }
