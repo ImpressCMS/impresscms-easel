@@ -2,6 +2,9 @@
 
 export const baseUrl = (process.env.ICMS_TEST_URL ?? 'http://localhost').replace(/\/$/, '')
 
+// Theme to select for the test session (theme_select), for a site whose default theme is another one
+export const testTheme = process.env.ICMS_TEST_THEME ?? ''
+
 // Playwright drives a locally installed browser, so nothing has to be downloaded: chrome, msedge, …
 export const browserChannel = process.env.ICMS_TEST_BROWSER ?? 'chrome'
 

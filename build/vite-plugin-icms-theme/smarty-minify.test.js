@@ -59,6 +59,21 @@ test('leaves literal blocks untouched', async () => {
     assert.equal((await minifySmarty(source)).code, source)
 })
 
+test('leaves php blocks untouched', async () => {
+    const source = `<{php}>
+// Comment
+$this->_tpl_vars['a'] = 1;
+<{/php}>
+<p>x</p>`
+
+    const { code } = await minifySmarty(source)
+
+    assert.ok(code.startsWith(`<{php}>
+// Comment
+$this->_tpl_vars['a'] = 1;
+<{/php}>`))
+})
+
 test('minifies inline javascript containing tags', async () => {
     const source = `<script>
         var siteUrl = "<{$icms_url}>";

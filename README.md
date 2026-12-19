@@ -123,8 +123,47 @@ ICMS_TEST_URL=http://mysite.test npm run test:pages
 ```
 
 Playwright drives a browser that is already installed: Chrome by default, set `ICMS_TEST_BROWSER=msedge` for Edge.
+If the default theme of the site is another one, set `ICMS_TEST_THEME=mytheme` to select the theme for the test session.
 The tests are skipped when the site is not reachable. Add the pages of the modules you override templates for to
 `pages`. Findings that come from content or from the core, and not from the theme, go into `axeKnown` with a reason.
+
+## Updating a theme to a newer Easel
+
+A theme made from this template holds its own copy of the Easel files, so it does not update by itself. To update it,
+take over the generic parts of Easel and leave the files that belong to your theme alone.
+
+| Take over from Easel | Keep as it is in your theme |
+| --- | --- |
+| `build/vite-plugin-icms-theme/` | `src/` (templates, styles, scripts, images) |
+| `scripts/color.mjs`, `scripts/check-contrast.mjs` and their tests | `tests/contrast.config.mjs` (your colour pairs) |
+| `tests/dist.test.mjs`, `tests/pages/pages.test.mjs` | `tests/pages/config.mjs` (your pages) |
+| `.github/workflows/` | `vite.config.js` (only add new options), `package.json` (see below) |
+
+1. Add Easel as a remote once and fetch it:
+
+   ```bash
+   git remote add easel https://github.com/ImpressCMS/impresscms-easel.git
+   git fetch easel
+   ```
+
+2. Start a branch and copy the generic parts. Look at `git diff easel/main -- <path>` first if you changed any of them,
+   and apply those changes again afterwards:
+
+   ```bash
+   git checkout -b chore/easel-update
+   git checkout easel/main -- build scripts tests/dist.test.mjs tests/pages/pages.test.mjs .github/workflows
+   ```
+
+3. Compare `package.json` with Easel: the Node version in `engines`, the Vite version and the dev dependencies. Then run
+   `npm install`.
+4. Check the [plugin README](build/vite-plugin-icms-theme/README.md) for new options and use the ones you need in
+   `vite.config.js`, for example `stylesheets: { 'style.css': 'js/editor.js' }` for a `style.css` that the editors and the
+   site closed page load by name.
+5. Run `npm test`, build the theme and run `npm run test:pages` against a site.
+
+The plugin options are backwards compatible: an existing `icmsTheme({ ... })` configuration keeps working. A theme that
+still uses Vite 7 moves to Vite 8 with this update, which renames the bundler option `rollupOptions` to
+`rolldownOptions`; that rename is already done in the plugin.
 
 ## GitHub workflows
 
