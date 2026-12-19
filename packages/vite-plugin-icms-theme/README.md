@@ -11,11 +11,15 @@ so the output folder can be dropped into `htdocs/themes/<theme>` as is.
 
 ## Usage
 
-The plugin ships with the ImpressCMS Easel template and is configured in its `vite.config.js`:
+```bash
+npm install --save-dev @impresscms/vite-plugin-icms-theme vite
+```
+
+It needs Node.js 20.19+ or 22.12+ and Vite 8. For SCSS entries, add `sass` as well. Configure it in `vite.config.js`:
 
 ```js
 import { defineConfig } from 'vite'
-import icmsTheme from './build/vite-plugin-icms-theme/index.js'
+import icmsTheme from '@impresscms/vite-plugin-icms-theme'
 
 export default defineConfig({
     plugins: [
@@ -26,9 +30,6 @@ export default defineConfig({
     ],
 })
 ```
-
-It needs Vite 8 and `fast-glob`, `terser`, `lightningcss` and `acorn` as dev dependencies. For SCSS entries, add
-`sass` as well.
 
 Put the theme sources in `src/` and reference an entry from a template with an asset directive:
 
@@ -84,5 +85,5 @@ and `stripSmartyComments` (all `true` by default).
 ## Tests
 
 ```bash
-node --test "build/**/*.test.js"
+npm test -w @impresscms/vite-plugin-icms-theme
 ```

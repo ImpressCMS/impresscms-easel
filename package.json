@@ -1,6 +1,6 @@
 {
   "name": "impresscms-easel",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Template repository for building ImpressCMS themes with Vite",
   "private": true,
   "type": "module",
@@ -13,18 +13,19 @@
     "build": "vite build",
     "watch": "vite build --watch",
     "check:contrast": "node scripts/check-contrast.mjs",
-    "test:unit": "node --test \"build/**/*.test.js\" \"scripts/**/*.test.mjs\"",
+    "test:unit": "node --test \"packages/*/*.test.js\" \"scripts/**/*.test.mjs\"",
     "test:dist": "node --test tests/dist.test.mjs",
     "test": "npm run test:unit && npm run check:contrast && npm run build && npm run test:dist",
     "test:pages": "node --test --test-concurrency=1 \"tests/pages/*.test.mjs\""
   },
   "devDependencies": {
-    "acorn": "^8.19.0",
+    "@impresscms/vite-plugin-icms-theme": "^1.0.0",
     "axe-core": "^4.14.0",
     "fast-glob": "^3.3.3",
-    "lightningcss": "^1.33.0",
     "playwright-core": "^1.64.0",
-    "terser": "^5.51.2",
     "vite": "^8.3.4"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

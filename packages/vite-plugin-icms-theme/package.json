@@ -1,0 +1,49 @@
+{
+  "name": "@impresscms/vite-plugin-icms-theme",
+  "version": "1.0.0",
+  "description": "Vite plugin that builds an ImpressCMS theme: hashed bundles, Smarty-aware template minification and static files",
+  "keywords": ["impresscms", "theme", "vite", "vite-plugin", "smarty"],
+  "license": "MIT",
+  "homepage": "https://github.com/ImpressCMS/impresscms-easel/tree/main/packages/vite-plugin-icms-theme#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImpressCMS/impresscms-easel.git",
+    "directory": "packages/vite-plugin-icms-theme"
+  },
+  "bugs": "https://github.com/ImpressCMS/impresscms-easel/issues",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./smarty-minify": "./smarty-minify.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "smarty-minify.js"
+  ],
+  "scripts": {
+    "test": "node --test \"*.test.js\""
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "dependencies": {
+    "acorn": "^8.19.0",
+    "fast-glob": "^3.3.3",
+    "lightningcss": "^1.33.0",
+    "terser": "^5.51.2"
+  },
+  "peerDependencies": {
+    "sass": "^1.0.0",
+    "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "sass": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

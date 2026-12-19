@@ -23,13 +23,15 @@ comes out, and every change is checked for accessibility.
 
 1. Click **Use this template** on GitHub and clone your new repository.
 2. Set `name` in `package.json` to the folder name of your theme, e.g. `mytheme`. The release zip uses it.
-3. Install the dependencies. Node.js 20.19+ or 22.12+ is required.
+3. Remove what only belongs to the Easel repository: the `packages/` folder (the build plugin, which your theme
+   installs from npm), the `workspaces` field in `package.json` and `.github/workflows/publish-plugin.yml`.
+4. Install the dependencies. Node.js 20.19+ or 22.12+ is required.
 
    ```bash
    npm install
    ```
 
-4. Replace `src/shot.gif` (the screenshot that the themes block shows, 300×200) and the images in `src/img/`.
+5. Replace `src/shot.gif` (the screenshot that the themes block shows, 300×200) and the images in `src/img/`.
 
 ## Development
 
@@ -42,7 +44,7 @@ comes out, and every change is checked for accessibility.
 | `src/css/theme.css` | Theme styles, with the palette as custom properties in `:root` |
 | `src/img/`, `src/shot.gif` | Static files, copied as they are |
 | `src/index.html` | Static mockup of the layout, only used by the dev server |
-| `build/vite-plugin-icms-theme/` | The Vite plugin that builds the theme, see its [README](build/vite-plugin-icms-theme/README.md) |
+| `packages/vite-plugin-icms-theme/` | The Vite plugin that builds the theme, published as [`@impresscms/vite-plugin-icms-theme`](packages/vite-plugin-icms-theme/README.md) |
 | `scripts/check-contrast.mjs` | WCAG contrast gate for the colour pairs in `tests/contrast.config.mjs` |
 | `tests/` | Build output test and page tests |
 
@@ -127,43 +129,50 @@ If the default theme of the site is another one, set `ICMS_TEST_THEME=mytheme` t
 The tests are skipped when the site is not reachable. Add the pages of the modules you override templates for to
 `pages`. Findings that come from content or from the core, and not from the theme, go into `axeKnown` with a reason.
 
-## Updating a theme to a newer Easel
+## Updating a theme
 
-A theme made from this template holds its own copy of the Easel files, so it does not update by itself. To update it,
-take over the generic parts of Easel and leave the files that belong to your theme alone.
+The build plugin is an npm package, so it is updated like any other dependency:
 
-| Take over from Easel | Keep as it is in your theme |
-| --- | --- |
-| `build/vite-plugin-icms-theme/` | `src/` (templates, styles, scripts, images) |
-| `scripts/color.mjs`, `scripts/check-contrast.mjs` and their tests | `tests/contrast.config.mjs` (your colour pairs) |
-| `tests/dist.test.mjs`, `tests/pages/pages.test.mjs` | `tests/pages/config.mjs` (your pages) |
-| `.github/workflows/` | `vite.config.js` (only add new options), `package.json` (see below) |
+```bash
+npm update @impresscms/vite-plugin-icms-theme
+```
 
-1. Add Easel as a remote once and fetch it:
+The plugin follows [Semantic Versioning](https://semver.org/); new options are minor releases and the release notes
+name every breaking change. The rest of this template (the skeleton in `src/`, the checks in `scripts/` and `tests/`,
+the workflows) belongs to your theme and is not updated by the package.
+
+### From Easel 1.x (2.0)
+
+Easel 1.x kept the plugin in `build/vite-plugin-icms-theme/`. To move a theme to the package:
+
+1. Delete the `build/` folder.
+2. Install the package and drop the dependencies that now come with it. The plugin needs Vite 8 and brings
+   `fast-glob`, `terser`, `lightningcss` and `acorn` itself (keep `fast-glob` if your tests use it, and add `sass`
+   only for SCSS):
 
    ```bash
-   git remote add easel https://github.com/ImpressCMS/impresscms-easel.git
-   git fetch easel
+   npm uninstall acorn terser lightningcss
+   npm install --save-dev @impresscms/vite-plugin-icms-theme vite@^8
    ```
 
-2. Start a branch and copy the generic parts. Look at `git diff easel/main -- <path>` first if you changed any of them,
-   and apply those changes again afterwards:
+3. In `vite.config.js`, import from the package:
 
-   ```bash
-   git checkout -b chore/easel-update
-   git checkout easel/main -- build scripts tests/dist.test.mjs tests/pages/pages.test.mjs .github/workflows
+   ```js
+   import icmsTheme from '@impresscms/vite-plugin-icms-theme'
    ```
 
-3. Compare `package.json` with Easel: the Node version in `engines`, the Vite version and the dev dependencies. Then run
-   `npm install`.
-4. Check the [plugin README](build/vite-plugin-icms-theme/README.md) for new options and use the ones you need in
-   `vite.config.js`, for example `stylesheets: { 'style.css': 'js/editor.js' }` for a `style.css` that the editors and the
-   site closed page load by name.
-5. Run `npm test`, build the theme and run `npm run test:pages` against a site.
+   The options are the same as before. `defaultOptions` is still exported from the package if you extend `static`.
+4. Change `test:unit` in `package.json` if it still points to `build/**`, e.g. to
+   `node --test "scripts/**/*.test.mjs"`.
+5. Optionally take over the new options of the plugin, like `stylesheets: { 'style.css': 'js/editor.js' }` for a
+   `style.css` that the editors and the site closed page load by name, and `ICMS_TEST_THEME` for the page tests.
+6. Run `npm test`, build the theme and run `npm run test:pages` against a site.
 
-The plugin options are backwards compatible: an existing `icmsTheme({ ... })` configuration keeps working. A theme that
-still uses Vite 7 moves to Vite 8 with this update, which renames the bundler option `rollupOptions` to
-`rolldownOptions`; that rename is already done in the plugin.
+### Releasing the plugin
+
+Raise `version` in `packages/vite-plugin-icms-theme/package.json`, merge, and push a tag `plugin-v<version>`. The
+`publish-plugin.yml` workflow runs the tests and publishes the package to npm with provenance. It needs an `NPM_TOKEN`
+secret with publish rights for the `@impresscms` scope.
 
 ## GitHub workflows
 
@@ -171,6 +180,7 @@ still uses Vite 7 moves to Vite 8 with this update, which renames the bundler op
 | --- | --- | --- |
 | `ci.yml` | Push to `main`, pull requests | `npm test` on Node 22 and 24, the built theme as an artifact |
 | `release.yml` | A release is created | `npm test`, then a zip with the theme folder is attached to the release |
+| `publish-plugin.yml` | A tag `plugin-v<version>` is pushed | Publishes the Vite plugin to npm (only in the Easel repository) |
 | `conventional-commits.yml` | Pull requests | Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `chore`, `docs`, `test`, `refactor`) |
 
 ## License
