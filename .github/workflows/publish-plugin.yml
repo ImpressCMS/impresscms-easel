@@ -1,0 +1,38 @@
+name: Publish the Vite plugin
+
+# Push a tag plugin-v<version> (e.g. plugin-v1.1.0) after raising the version in
+# packages/vite-plugin-icms-theme/package.json. Themes made from this template can delete this file.
+on:
+  push:
+    tags: ['plugin-v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish @impresscms/vite-plugin-icms-theme
+    if: github.repository == 'ImpressCMS/impresscms-easel'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      - name: The tag matches the package version
+        run: |
+          version=$(node -p "require('./packages/vite-plugin-icms-theme/package.json').version")
+          test "$GITHUB_REF_NAME" = "plugin-v$version"
+
+      - run: npm test
+
+      - run: npm publish -w @impresscms/vite-plugin-icms-theme
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

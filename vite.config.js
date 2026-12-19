@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite'
-import icmsTheme from './build/vite-plugin-icms-theme/index.js'
+import icmsTheme from '@impresscms/vite-plugin-icms-theme'
 
 export default defineConfig({
     plugins: [

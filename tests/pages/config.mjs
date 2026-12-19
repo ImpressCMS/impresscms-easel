@@ -1,5 +1,7 @@
 // Settings of the page tests (npm run test:pages), see "Page tests" in the README.
 
+import { readdirSync } from 'node:fs'
+
 export const baseUrl = (process.env.ICMS_TEST_URL ?? 'http://localhost').replace(/\/$/, '')
 
 // Theme to select for the test session (theme_select), for a site whose default theme is another one
@@ -14,15 +16,28 @@ export const viewports = {
     wide: { width: 1920, height: 1000 },
 }
 
-/**
- * The pages to test, relative to baseUrl. Add the pages of the modules the theme overrides templates for.
- * The core pages below exist on every ImpressCMS site.
- */
-export const pages = [
+// The pages that exist on every ImpressCMS site
+const corePages = [
     { name: 'home', url: '/' },
     { name: 'login', url: '/user.php' },
     { name: 'search', url: '/search.php' },
 ]
+
+// One page per module the theme overrides templates for: its index, e.g. src/modules/news -> /modules/news/
+const moduleFolder = new URL('../../src/modules/', import.meta.url)
+const modulePages = readdirSync(moduleFolder, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => ({ name: `${entry.name} module`, url: `/modules/${entry.name}/` }))
+
+/**
+ * Pages that need parameters or content of the test site, e.g.
+ * { name: 'forum topic', url: '/modules/newbb/viewtopic.php?topic_id=1' }.
+ * A module that is not installed on the test site fails its page, so remove its folder from src/modules or the page here.
+ */
+export const extraPages = []
+
+// The pages to test, relative to baseUrl
+export const pages = [...corePages, ...modulePages, ...extraPages]
 
 // Console errors that come from modules or third parties and not from the theme, as regular expressions
 export const ignoredConsoleErrors = []
