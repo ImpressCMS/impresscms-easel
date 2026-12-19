@@ -126,8 +126,10 @@ ICMS_TEST_URL=http://mysite.test npm run test:pages
 
 Playwright drives a browser that is already installed: Chrome by default, set `ICMS_TEST_BROWSER=msedge` for Edge.
 If the default theme of the site is another one, set `ICMS_TEST_THEME=mytheme` to select the theme for the test session.
-The tests are skipped when the site is not reachable. Add the pages of the modules you override templates for to
-`pages`. Findings that come from content or from the core, and not from the theme, go into `axeKnown` with a reason.
+The tests are skipped when the site is not reachable. The pages are the core pages (home, login, search), the index of
+every module that has a folder in `src/modules/`, and the `extraPages` in `tests/pages/config.mjs` that need parameters
+or content of the test site, like a forum topic. Findings that come from content or from the core, and not from the
+theme, go into `axeKnown` with a reason.
 
 ## Updating a theme
 
